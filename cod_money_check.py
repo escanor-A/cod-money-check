@@ -269,7 +269,10 @@ STATUS_ALIASES = [
              "rejected", "rejection", "\u0631\u0641\u0636 \u0627\u0644\u0627\u0633\u062a\u0644\u0627\u0645",
              "\u0645\u0631\u0641\u0648\u0636", "\u0645\u0631\u062a\u062c\u0639 \u0644\u0644\u0645\u0631\u0633\u0644",
              "\u0627\u0631\u062c\u0627\u0639 \u0644\u0644\u0645\u0631\u0633\u0644", "\u0631\u062c\u0648\u0639 \u0644\u0644\u0645\u0631\u0633\u0644",
-             "\u0631\u0641\u0636", "\u062a\u0645 \u0627\u0644\u0631\u0641\u0636"]),
+             "\u0631\u0641\u0636", "\u062a\u0645 \u0627\u0644\u0631\u0641\u0636",
+             "failed delivery", "delivery failed", "undelivered", "not delivered",
+             "\u062a\u0639\u0630\u0631 \u0627\u0644\u062a\u0633\u0644\u064a\u0645", "\u0641\u0634\u0644 \u0627\u0644\u062a\u0633\u0644\u064a\u0645",
+             "\u0644\u0645 \u064a\u062a\u0645 \u0627\u0644\u062a\u0633\u0644\u064a\u0645", "\u062a\u0645 \u0627\u0631\u062c\u0627\u0639 \u0627\u0644\u0634\u062d\u0646\u0629"]),
     ("returned", ["returned", "customer return", "return", "exchange & returned",
                   "\u0645\u0631\u062a\u062c\u0639", "\u0645\u0631\u062a\u062c\u0639 \u0645\u0646 \u0627\u0644\u0639\u0645\u064a\u0644",
                   "\u0627\u0633\u062a\u0631\u062c\u0627\u0639", "\u062a\u0645 \u0627\u0644\u0627\u0633\u062a\u0631\u062c\u0627\u0639"]),
@@ -357,6 +360,44 @@ class InputError(Exception):
 _ENCODINGS = ("utf-8-sig", "utf-8", "cp1256", "latin-1")
 
 
+# A statement often opens with a title row ("كشف حساب من 1/11 إلى 30/11"), so the
+# header is not always the first line. Look a little way down for the row that
+# reads like column names.
+_HEADER_SCAN_LINES = 12
+
+
+def _header_keys():
+    keys = set()
+    for aliases in (ORDER_ALIASES, STATEMENT_ALIASES):
+        for names in aliases.values():
+            for name in names:
+                keys.add(norm_key(name))
+    return keys
+
+
+_HEADER_KEYS = _header_keys()
+
+
+def _find_header_line(lines, delimiter):
+    """Return the index of the line that looks most like a header row."""
+    best_index, best_score = 0, 0
+    for index, line in enumerate(lines[:_HEADER_SCAN_LINES]):
+        try:
+            cells = next(csv.reader([line], delimiter=delimiter))
+        except (csv.Error, StopIteration):
+            continue
+        score = 0
+        for cell in cells:
+            key = norm_key(cell)
+            if not key:
+                continue
+            if key in _HEADER_KEYS or any(len(k) >= 4 and k in key for k in _HEADER_KEYS):
+                score += 1
+        if score > best_score:
+            best_index, best_score = index, score
+    return best_index if best_score >= 2 else 0
+
+
 def read_table(path):
     """Read a CSV into (headers, rows). Falls back to ';' when ',' finds nothing."""
     path = Path(path)
@@ -373,13 +414,15 @@ def read_table(path):
     if text is None:
         raise InputError("Could not read {} as text".format(path.name))
 
+    lines = text.splitlines()
     for delimiter in (",", ";", "\t"):
-        reader = csv.DictReader(io.StringIO(text), delimiter=delimiter)
+        start = _find_header_line(lines, delimiter)
+        reader = csv.DictReader(io.StringIO("\n".join(lines[start:])), delimiter=delimiter)
         headers = [header.strip() for header in (reader.fieldnames or [])]
         if len(headers) < 2:
             continue
         rows = []
-        for index, row in enumerate(reader, start=2):
+        for index, row in enumerate(reader, start=start + 2):
             cleaned = {}
             for key, value in row.items():
                 if key is None:
@@ -400,6 +443,34 @@ def _pick(row, mapping, field, default=""):
     return row.get(header, default) or default
 
 
+# Statements usually end with a totals row ("الإجمالي", "Total"). It is not a shipment.
+_TOTAL_WORDS = ("اجمالي", "الاجمالي", "المجموع", "مجموع", "جملة", "الجملة",
+                "total", "grand total", "subtotal", "sum")
+
+
+def _is_total_row(row, mapping):
+    """True when the row is a totals or summary line rather than a shipment."""
+    for field in ("tracking", "order_id", "payout_ref"):
+        header = mapping.get(field)
+        if not header:
+            continue
+        key = norm_key(row.get(header, ""))
+        if key and any(word in key for word in _TOTAL_WORDS):
+            return True
+    return False
+
+
+def _is_blank_or_total(row, mapping):
+    """Totals rows, and padding rows with no shipment and no money, are skipped."""
+    if _is_total_row(row, mapping):
+        return True
+    if str(_pick(row, mapping, "tracking")).strip():
+        return False
+    collected = to_number(_pick(row, mapping, "collected", None))
+    net = to_number(_pick(row, mapping, "net_transfer", None))
+    return not collected and not net
+
+
 def _merge_mapping(detected, override):
     merged = dict(detected)
     for field, header in (override or {}).items():
@@ -407,8 +478,11 @@ def _merge_mapping(detected, override):
     return merged
 
 
-def load_orders(path, override=None):
-    """Return (orders, mapping, unmatched_headers)."""
+def load_orders(path, override=None, stats=None):
+    """Return (orders, mapping, unmatched_headers).
+
+    stats, when given a dict, gets "skipped": rows with no order and no tracking.
+    """
     headers, rows = read_table(path)
     detected, unmatched = detect_mapping(headers, ORDER_ALIASES)
     mapping = _merge_mapping(detected, override)
@@ -424,7 +498,12 @@ def load_orders(path, override=None):
             "Point at it with --map.".format(Path(path).name, ", ".join(headers)))
 
     orders = []
+    skipped = 0
     for row in rows:
+        if not str(_pick(row, mapping, "tracking")).strip() and \
+                not str(_pick(row, mapping, "order_id")).strip():
+            skipped += 1
+            continue
         order = Order(
             order_id=str(_pick(row, mapping, "order_id")).strip(),
             tracking=str(_pick(row, mapping, "tracking")).strip(),
@@ -441,11 +520,16 @@ def load_orders(path, override=None):
         if not order.tracking:
             order.tracking = order.order_id
         orders.append(order)
+    if stats is not None:
+        stats["skipped"] = skipped
     return orders, mapping, unmatched
 
 
-def load_statement(path, override=None):
-    """Return (lines, mapping, unmatched_headers)."""
+def load_statement(path, override=None, stats=None):
+    """Return (lines, mapping, unmatched_headers).
+
+    stats, when given a dict, gets "skipped": totals rows and empty padding rows.
+    """
     headers, rows = read_table(path)
     detected, unmatched = detect_mapping(headers, STATEMENT_ALIASES)
     mapping = _merge_mapping(detected, override)
@@ -460,7 +544,11 @@ def load_statement(path, override=None):
             "Point at it with --map.".format(Path(path).name, ", ".join(headers)))
 
     lines = []
+    skipped = 0
     for row in rows:
+        if _is_blank_or_total(row, mapping):
+            skipped += 1
+            continue
         line = StatementLine(
             tracking=str(_pick(row, mapping, "tracking")).strip(),
             status_raw=str(_pick(row, mapping, "status")),
@@ -475,6 +563,8 @@ def load_statement(path, override=None):
         )
         line.status = normalize_status(line.status_raw)
         lines.append(line)
+    if stats is not None:
+        stats["skipped"] = skipped
     return lines, mapping, unmatched
 
 
@@ -1027,14 +1117,17 @@ def _parse_today(value):
 
 def cmd_check(args):
     overrides = _load_map(args.map)
+    load_stats = {}
     try:
-        orders, order_map, order_unmatched = load_orders(args.orders, overrides.get("orders"))
+        orders, order_map, order_unmatched = load_orders(
+            args.orders, overrides.get("orders"), stats=load_stats.setdefault("orders", {}))
         lines = []
         statement_map = {}
         statement_unmatched = []
         if args.statement:
             lines, statement_map, statement_unmatched = load_statement(
-                args.statement, overrides.get("statement"))
+                args.statement, overrides.get("statement"),
+                stats=load_stats.setdefault("statement", {}))
         rates = Rates.from_file(args.rates) if args.rates else Rates({})
     except InputError as error:
         print("Error: {}".format(error), file=sys.stderr)
@@ -1064,6 +1157,10 @@ def cmd_check(args):
         print("  Columns ignored in the order file: {}".format(", ".join(order_unmatched)))
     if statement_unmatched:
         print("  Columns ignored in the statement: {}".format(", ".join(statement_unmatched)))
+    for label, key in (("order file", "orders"), ("statement", "statement")):
+        skipped = load_stats.get(key, {}).get("skipped", 0)
+        if skipped:
+            print("  Skipped {} totals or empty row(s) in the {}.".format(skipped, label))
 
     if args.verbose:
         print("  Order columns used:     {}".format(order_map))
