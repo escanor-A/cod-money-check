@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>COD money check - 2026-12-07</title><style>
+:root { --ink:#16181d; --muted:#6b7280; --line:#e5e7eb; --bg:#fbfaf7;
+        --good:#0f766e; --bad:#b42318; --warn:#b45309; --card:#ffffff; }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--ink);
+       font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Tahoma,Arial,sans-serif; }
+.wrap { max-width:1000px; margin:0 auto; padding:32px 20px 64px; }
+header h1 { font-size:26px; margin:0 0 4px; letter-spacing:-0.2px; }
+header p { margin:0; color:var(--muted); }
+.cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr));
+         gap:12px; margin:24px 0 8px; }
+.card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px 16px; }
+.card .label { font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:0.04em; }
+.card .value { font-size:22px; font-weight:600; margin-top:6px; }
+.card .ar { font-size:12px; color:var(--muted); margin-top:2px; direction:rtl; }
+.value.bad { color:var(--bad); } .value.warn { color:var(--warn); } .value.good { color:var(--good); }
+section { margin-top:34px; }
+h2 { font-size:17px; margin:0 0 10px; }
+h2 .ar { font-weight:400; color:var(--muted); font-size:14px; margin-left:6px; }
+table { width:100%; border-collapse:collapse; background:var(--card);
+        border:1px solid var(--line); border-radius:12px; overflow:hidden; }
+th, td { text-align:left; padding:9px 11px; border-bottom:1px solid var(--line); vertical-align:top; }
+th { font-size:12px; text-transform:uppercase; letter-spacing:0.04em; color:var(--muted);
+     background:#f6f5f1; font-weight:600; }
+tr:last-child td { border-bottom:none; }
+td.num { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+td.ar, td .ar { direction:rtl; unicode-bidi:plaintext; }
+.claim { color:var(--bad); font-weight:600; }
+.check { color:var(--warn); }
+.tag { display:inline-block; font-size:12px; padding:2px 8px; border-radius:999px;
+       background:#f1efe9; color:#4b5563; }
+ul.limits { background:var(--card); border:1px solid var(--line); border-radius:12px;
+            padding:14px 18px 14px 34px; margin:0; }
+ul.limits li { margin:4px 0; }
+footer { margin-top:36px; color:var(--muted); font-size:13px; }
+@media print { body { background:#fff; } .card, table, ul.limits { break-inside:avoid; } }
+</style></head>
+<body><div class="wrap">
+<header>
+  <h1>COD money check</h1>
+  <p>Where the cash on delivery went &middot; فلوس الدفع عند الاستلام راحت فين</p>
+  <p style="margin-top:8px">Statement: sample_statement.csv &middot; Orders: sample_orders.csv &middot; Generated 2026-12-07</p>
+</header>
+
+<div class="cards">
+  <div class="card"><div class="label">Money to claim</div>
+    <div class="value bad">1,980.00 EGP</div><div class="ar">فلوس المفروض تطالب بيها</div></div>
+  <div class="card"><div class="label">Needs a look</div>
+    <div class="value warn">500.00 EGP</div><div class="ar">سطور محتاجة مراجعة</div></div>
+  <div class="card"><div class="label">Refused orders cost</div>
+    <div class="value">261.00 EGP</div><div class="ar">تكلفة الطلبات المرفوضة</div></div>
+  <div class="card"><div class="label">Refusal rate</div>
+    <div class="value">30%</div><div class="ar">نسبة الرفض</div></div>
+</div>
+
+<section>
+  <h2>What is wrong, order by order<span class="ar">إيه الغلط، أوردر أوردر</span></h2>
+  <table><thead><tr><th>What is wrong</th><th>Order</th><th>Tracking</th><th>Should be</th><th>Statement says</th><th>Difference</th><th>Days</th><th>Note</th></tr></thead><tbody><tr><td><span class="tag">Delivered, but not on the statement</span><div class="ar">اتسلم ومش موجود في كشف الشحن</div></td><td>EG-1004</td><td dir="ltr">BST-90004</td><td class="num">900.00 EGP</td><td class="num">0.00 EGP</td><td class="num claim">900.00 EGP</td><td class="num">16</td><td dir="auto">Not one line for this shipment on the statement</td></tr><tr><td><span class="tag">Delivered, but no cash recorded</span><div class="ar">اتسلم ومفيش مبلغ محصل</div></td><td>EG-1012</td><td dir="ltr">BST-90012</td><td class="num">780.00 EGP</td><td class="num">0.00 EGP</td><td class="num claim">780.00 EGP</td><td class="num">3</td><td dir="auto">On the statement, but nothing was collected for it</td></tr><tr><td><span class="tag">Collected less than the order value</span><div class="ar">المحصل أقل من قيمة الطلب</div></td><td>EG-1002</td><td dir="ltr">BST-90002</td><td class="num">1,200.00 EGP</td><td class="num">1,000.00 EGP</td><td class="num claim">200.00 EGP</td><td class="num">6</td><td dir="auto"></td></tr><tr><td><span class="tag">Return fee on a delivered order</span><div class="ar">رسوم إرجاع على أوردر اتسلم</div></td><td>EG-1008</td><td dir="ltr">BST-90008</td><td class="num">0.00 EGP</td><td class="num">87.00 EGP</td><td class="num claim">87.00 EGP</td><td class="num"></td><td dir="auto">Your order says delivered; the statement charges a return</td></tr><tr><td><span class="tag">Shipping fee above your agreed rate</span><div class="ar">سعر الشحن أعلى من المتفق عليه</div></td><td>EG-1003</td><td dir="ltr">BST-90003</td><td class="num">102.00 EGP</td><td class="num">115.00 EGP</td><td class="num claim">13.00 EGP</td><td class="num"></td><td dir="auto">Agreed 102.0, charged 115.0 (الإسكندرية)</td></tr><tr><td><span class="tag">Statement line with no matching order</span><div class="ar">سطر في الكشف من غير أوردر عندك</div></td><td></td><td dir="ltr">BST-90099</td><td class="num">-</td><td class="num">500.00 EGP</td><td class="num check">500.00 EGP</td><td class="num"></td><td dir="auto">Not in your order export</td></tr><tr><td><span class="tag">Same shipment appears more than once</span><div class="ar">نفس الشحنة متكررة في الكشف</div></td><td>EG-1001</td><td dir="ltr">BST-90001</td><td class="num">-</td><td class="num">1,700.00 EGP</td><td class="num check">-</td><td class="num"></td><td dir="auto">2 lines for this shipment, 2 of them with cash</td></tr></tbody></table>
+</section>
+
+<section><h2>Refusals by governorate<span class="ar">الرفض حسب المحافظة</span></h2><table><thead><tr><th>Governorate</th><th>Orders</th><th>Delivered</th><th>Refused</th><th>Returned</th><th>Refusal rate</th><th>Return fees paid</th></tr></thead><tbody><tr><td class="ar">القاهرة</td><td class="num">7</td><td class="num">4</td><td class="num">2</td><td class="num">0</td><td class="num">33%</td><td class="num">174.00 EGP</td></tr><tr><td class="ar">أسوان</td><td class="num">1</td><td class="num">0</td><td class="num">1</td><td class="num">0</td><td class="num">100%</td><td class="num">87.00 EGP</td></tr><tr><td class="ar">الجيزة</td><td class="num">2</td><td class="num">1</td><td class="num">0</td><td class="num">0</td><td class="num">0%</td><td class="num">0.00 EGP</td></tr><tr><td class="ar">الإسكندرية</td><td class="num">2</td><td class="num">1</td><td class="num">0</td><td class="num">1</td><td class="num">0%</td><td class="num">0.00 EGP</td></tr></tbody></table></section>
+<section><h2>Customers who refused more than once<span class="ar">عملاء رفضوا أكتر من مرة</span></h2><table><thead><tr><th>Phone</th><th>Refused orders</th><th>Order value refused</th></tr></thead><tbody><tr><td dir="ltr">01001112237</td><td class="num">2</td><td class="num">1,150.00 EGP</td></tr></tbody></table></section>
+
+<section>
+  <h2>What this report does not do<span class="ar">اللي التقرير مش بيعمله</span></h2>
+  <ul class="limits"><li>It only knows the two files you gave it. An order that is missing from your export cannot be found.</li><li>A statement line with no order number is matched by tracking number only.</li><li>Fees are compared with the rates in your rates file. If that file is empty, fee checks are skipped.</li><li>It does not file a claim with the courier. The claim list is a CSV you send to your account manager.</li><li>It is not accounting software and does not calculate tax.</li></ul>
+</section>
+
+<footer>Made with cod-money-check. Amounts in EGP, before tax unless your files say otherwise.</footer>
+</div></body></html>
