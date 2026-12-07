@@ -1,0 +1,19 @@
+{
+  "currency": "EGP",
+  "tolerance_egp": 1.0,
+  "rto_fee": 87.0,
+  "cod_fee_percent": 0.0,
+  "delivery_fee_default": 97.0,
+  "delivery_fee_by_governorate": {
+    "القاهرة": 97,
+    "Cairo": 97,
+    "الجيزة": 97,
+    "Giza": 97,
+    "الإسكندرية": 102,
+    "Alexandria": 102,
+    "الدقهلية": 110,
+    "أسوان": 140,
+    "Aswan": 140
+  },
+  "count_delivery_fee_on_refusal": false
+}
