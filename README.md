@@ -9,7 +9,7 @@ and writes one report with two numbers: **what the courier still owes you**, and
 
 No account, no internet, no dependencies. One Python file, standard library only.
 
-![The report the tool writes](report_example.png)
+Open [`report_example.html`](report_example.html) in a browser to see the report it writes, run on the sample data.
 
 ## Why this exists
 
