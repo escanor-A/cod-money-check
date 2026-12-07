@@ -79,6 +79,10 @@ when present: order id, COD amount, governorate, order date, customer phone, pro
 Required: tracking number and the collected amount. Used when present: shipping
 fee, COD fee, return fee, net transfer, payout date.
 
+Messy exports are expected. A statement that opens with a title row ("كشف حساب من
+1/11 إلى 30/11") still works: the header row is found on its own. A totals row at
+the bottom ("الإجمالي", "Total") is skipped and counted, not read as a shipment.
+
 Column names are guessed, in English and in Arabic, because the two never match
 between couriers. If a column is guessed wrong, look at what it detected and pin
 it:
@@ -124,8 +128,10 @@ rounding from becoming a claim.
 python3 -m unittest test_cod_money_check -v
 ```
 
-24 tests, covering Arabic and English headers, Arabic-Indic digits, Windows
-`cp1256` files, day-first dates, each of the checks, and the two end to end runs.
+31 tests, covering Arabic and English headers, Arabic-Indic digits, Windows
+`cp1256` files, day-first dates, statements that open with a title row, totals
+rows, failed-delivery statuses that must not read as delivered, each of the
+checks, and the two end to end runs.
 
 ## What it does not do yet
 
