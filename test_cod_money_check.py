@@ -190,5 +190,71 @@ class EndToEndTests(unittest.TestCase):
         self.assertEqual(code, 0)  # no statement, so nothing to claim
 
 
+class MessyStatementTests(unittest.TestCase):
+    """Real exports are not tidy: they open with a title row and end with a total."""
+
+    def test_header_found_under_a_title_row(self):
+        text = ("كشف حساب - نوفمبر 2026\n"
+                "رقم الشحنة,المبلغ المحصل,سعر الشحن\n"
+                "BST-1,500,97\n")
+        path = write_temp(".csv", text)
+        lines, mapping, _ = load_statement(path)
+        self.assertEqual(mapping["tracking"], "رقم الشحنة")
+        self.assertEqual(len(lines), 1)
+        self.assertEqual(lines[0].collected, 500.0)
+
+    def test_title_row_with_semicolons(self):
+        text = ("كشف حساب - نوفمبر 2026\n"
+                "رقم الشحنة;المبلغ المحصل;سعر الشحن\n"
+                "BST-1;500;97\n")
+        path = write_temp(".csv", text)
+        lines, _, _ = load_statement(path)
+        self.assertEqual(len(lines), 1)
+
+    def test_totals_row_is_skipped_and_counted(self):
+        text = ("رقم الشحنة,المبلغ المحصل,سعر الشحن\n"
+                "BST-1,500,97\n"
+                "الإجمالي,500,97\n")
+        path = write_temp(".csv", text)
+        stats = {}
+        lines, _, _ = load_statement(path, stats=stats)
+        self.assertEqual([line.tracking for line in lines], ["BST-1"])
+        self.assertEqual(stats["skipped"], 1)
+
+    def test_english_total_row_is_skipped(self):
+        text = ("Tracking Number,Collected,Shipping Fee\n"
+                "BST-1,500,97\n"
+                "Total,500,97\n")
+        path = write_temp(".csv", text)
+        lines, _, _ = load_statement(path)
+        self.assertEqual([line.tracking for line in lines], ["BST-1"])
+
+    def test_totals_row_is_not_a_claim(self):
+        orders = [Order(order_id="SO-1", tracking="BST-1", status=DELIVERED,
+                        cod_amount=500.0, row_number=2)]
+        text = ("رقم الشحنة,المبلغ المحصل,سعر الشحن\n"
+                "BST-1,500,97\n"
+                "الإجمالي,500,97\n")
+        path = write_temp(".csv", text)
+        lines, _, _ = load_statement(path)
+        findings = cmc.run_checks(orders, lines, Rates({}), today=to_date("2026-12-07"))
+        self.assertEqual(findings, [])
+
+
+class NegatedStatusTests(unittest.TestCase):
+    """A delivery that failed must never be read as a delivery."""
+
+    def test_failed_delivery_is_not_delivered(self):
+        for raw in ("لم يتم التسليم", "تعذر التسليم", "فشل التسليم",
+                    "undelivered", "delivery failed", "not delivered"):
+            self.assertNotEqual(normalize_status(raw), DELIVERED, raw)
+            self.assertEqual(normalize_status(raw), RTO, raw)
+
+    def test_plain_delivery_still_delivered(self):
+        self.assertEqual(normalize_status("تم التسليم"), DELIVERED)
+        self.assertEqual(normalize_status("Delivered"), DELIVERED)
+        self.assertEqual(normalize_status("تم التسليم للعميل"), DELIVERED)
+
+
 if __name__ == "__main__":
     unittest.main()
