@@ -1,0 +1,12 @@
+Tracking Number,Status,Collected Amount,Shipping Fee,COD Fee,Return Fee,Net Transfer,Payout Date
+BST-90001,Delivered,850,97,0,0,753,2026-11-25
+BST-90002,Delivered,1000,97,0,0,903,2026-11-25
+BST-90003,Delivered,640,115,0,0,525,2026-11-26
+BST-90005,Returned to origin,0,0,0,87,-87,2026-11-27
+BST-90006,Returned to origin,0,0,0,87,-87,2026-11-27
+BST-90007,Refused,0,0,0,87,-87,2026-11-27
+BST-90008,Delivered,2000,97,0,87,1816,2026-11-28
+BST-90011,Returned,0,97,0,0,-97,2026-11-28
+BST-90012,Delivered,0,97,0,0,-97,2026-11-29
+BST-90099,Delivered,500,97,0,0,403,2026-11-29
+BST-90001,Delivered,850,0,0,0,850,2026-11-30
